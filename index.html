@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crave | Premium Burger & Food Delivery</title>
+    
+    <!-- SEO & Meta -->
+    <meta name="description" content="Fresh, Hot & Delicious Food Delivered To Your Door. Premium burgers, pizza, and more.">
+    
+    <!-- Fonts: Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons: FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF6B00',
+                        secondary: '#FFB000',
+                        dark: '#1E1E1E',
+                        background: '#FFF8F0',
+                        success: '#28A745',
+                        danger: '#DC3545',
+                        glass: 'rgba(255, 255, 255, 0.1)'
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                        'glow': '0 0 20px rgba(255, 107, 0, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS for Micro-animations, Glassmorphism & Cursor -->
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #FF6B00; border-radius: 4px; }
+
+        /* Custom Cursor (Desktop Only) */
+        @media (pointer: fine) {
+            body { cursor: none; }
+            .cursor-dot, .cursor-outline {
+                position: fixed; top: 0; left: 0; transform: translate(-50%, -50%);
+                border-radius: 50%; z-index: 9999; pointer-events: none;
+            }
+            .cursor-dot { width: 8px; height: 8px; background-color: #FF6B00; }
+            .cursor-outline { width: 40px; height: 40px; border: 2px solid rgba(255, 107, 0, 0.5); transition: width 0.2s, height 0.2s, background-color 0.2s; }
+            a:hover ~ .cursor-outline, button:hover ~ .cursor-outline, .interactive:hover ~ .cursor-outline {
+                width: 60px; height: 60px; background-color: rgba(255, 107, 0, 0.1); border-color: #FF6B00;
+            }
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .glass {
+            background: rgba(30, 30, 30, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Animations */
+        .hover-scale { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .hover-scale:hover { transform: translateY(-5px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.15); }
+        
+        .floating { animation: float 6s ease-in-out infinite; }
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        /* Toast & Modals */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 12px 24px; border-radius: 8px; font-weight: 500; color: white; animation: slideIn 0.3s ease forwards; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .toast.success { background-color: #28A745; }
+        .toast.error { background-color: #DC3545; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .modal-overlay { background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+
+        /* Loader */
+        .loader { border: 3px solid rgba(255,107,0,0.3); border-top-color: #FF6B00; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Hide scrollbar for horizontal categories */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-background dark:bg-dark text-dark dark:text-gray-100 transition-colors duration-300 relative">
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot hidden md:block"></div>
+    <div class="cursor-outline hidden md:block"></div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass transition-all duration-300" id="navbar">
+        <div class="container mx-auto px-4 md:px-8 py-4 flex justify-between items-center">
+            <a href="#" class="text-3xl font-extrabold text-primary tracking-tighter flex items-center gap-2 interactive">
+                <i class="fa-solid fa-burger"></i> Crave.
+            </a>
+            
+            <div class="hidden lg:flex items-center gap-8 font-medium">
+                <a href="#home" class="hover:text-primary transition-colors interactive">Home</a>
+                <a href="#menu" class="hover:text-primary transition-colors interactive">Menu</a>
+                <a href="#special" class="hover:text-primary transition-colors interactive">Special Offers</a>
+                <a href="#about" class="hover:text-primary transition-colors interactive">About</a>
+                <a href="#contact" class="hover:text-primary transition-colors interactive">Contact</a>
+            </div>
+
+            <div class="flex items-center gap-5">
+                <button onclick="toggleTheme()" class="text-xl hover:text-primary transition-colors interactive" aria-label="Toggle Theme">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                </button>
+                <button class="text-xl hover:text-primary transition-colors interactive relative">
+                    <i class="fa-regular fa-heart"></i>
+                    <span id="wishlist-badge" class="absolute -top-2 -right-2 bg-danger text-white text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center opacity-0 transition-opacity">0</span>
+                </button>
+                <button onclick="toggleCart()" class="text-xl hover:text-primary transition-colors interactive relative">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span id="cart-badge" class="absolute -top-2 -right-2 bg-primary text-white text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center opacity-0 transition-opacity">0</span>
+                </button>
+                <button onclick="toggleAuth()" class="hidden md:block bg-dark dark:bg-white text-white dark:text-dark px-6 py-2 rounded-full font-semibold hover:-translate-y-1 transition-transform interactive">Login</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="pt-32 pb-20 min-h-screen flex items-center relative overflow-hidden">
+        <!-- Decorative bg blobs -->
+        <div class="absolute top-20 -left-20 w-72 h-72 bg-primary rounded-full mix-blend-multiply filter blur-[100px] opacity-20 dark:opacity-10"></div>
+        <div class="absolute top-40 -right-20 w-72 h-72 bg-secondary rounded-full mix-blend-multiply filter blur-[100px] opacity-20 dark:opacity-10"></div>
+
+        <div class="container mx-auto px-4 md:px-8 flex flex-col-reverse lg:flex-row items-center gap-12 relative z-10">
+            <div class="w-full lg:w-1/2 flex flex-col items-start text-center lg:text-left">
+                <span class="bg-primary/10 text-primary px-4 py-2 rounded-full font-bold text-sm mb-6 flex items-center gap-2 mx-auto lg:mx-0">
+                    <i class="fa-solid fa-motorcycle"></i> Fastest Delivery in City
+                </span>
+                <h1 class="text-5xl md:text-7xl font-extrabold leading-tight mb-6">
+                    Fresh, Hot & <br> <span class="text-primary">Delicious Food</span> <br> Delivered To You.
+                </h1>
+                <p class="text-lg md:text-xl text-gray-600 dark:text-gray-400 mb-8 max-w-lg mx-auto lg:mx-0">
+                    Experience the ultimate taste of premium ingredients, flame-grilled perfection, and secret sauces. Satisfaction in every bite.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 w-full justify-center lg:justify-start">
+                    <a href="#menu" class="bg-primary text-white px-8 py-4 rounded-full font-bold text-lg shadow-glow hover:bg-orange-600 transition-colors flex items-center justify-center gap-2 interactive">
+                        Order Now <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <a href="#about" class="bg-white dark:bg-dark text-dark dark:text-white border-2 border-gray-200 dark:border-gray-800 px-8 py-4 rounded-full font-bold text-lg hover:border-primary dark:hover:border-primary transition-colors flex items-center justify-center interactive">
+                        View Menu
+                    </a>
+                </div>
+                
+                <div class="mt-12 flex items-center gap-4 mx-auto lg:mx-0">
+                    <div class="flex -space-x-4">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" alt="User" class="w-12 h-12 rounded-full border-2 border-background object-cover">
+                        <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=100&q=80" alt="User" class="w-12 h-12 rounded-full border-2 border-background object-cover">
+                        <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=100&q=80" alt="User" class="w-12 h-12 rounded-full border-2 border-background object-cover">
+                    </div>
+                    <div>
+                        <div class="flex text-secondary text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                        <p class="text-sm font-semibold">4.9/5 from 10k+ reviews</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="w-full lg:w-1/2 relative flex justify-center">
+                <!-- Massive Hero Image - Transparent PNG style achieved via Unsplash premium cutouts or styled photo -->
+                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=100" alt="Premium Big Burger" class="w-full max-w-[600px] rounded-[3rem] shadow-2xl floating z-10 object-cover aspect-square">
+                
+                <!-- Floating Elements -->
+                <div class="absolute -top-8 -right-8 glass p-4 rounded-2xl shadow-soft floating" style="animation-delay: 1s;">
+                    <span class="text-3xl">🍟</span>
+                </div>
+                <div class="absolute bottom-10 -left-10 glass p-4 rounded-2xl shadow-soft floating" style="animation-delay: 2s;">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center text-success"><i class="fa-solid fa-leaf"></i></div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-bold">100%</p>
+                            <p class="text-sm font-bold">Organic</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Menu Section -->
+    <section id="menu" class="py-20 bg-white dark:bg-[#151515]">
+        <div class="container mx-auto px-4 md:px-8">
+            
+            <!-- Section Header -->
+            <div class="text-center mb-12">
+                <span class="text-primary font-bold tracking-wider uppercase text-sm">Our Menu</span>
+                <h2 class="text-4xl md:text-5xl font-extrabold mt-2 mb-6">Explore Top Categories</h2>
+                
+                <!-- Search & Filters -->
+                <div class="max-w-2xl mx-auto flex gap-4">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="searchInput" placeholder="Search for burgers, pizza, drinks..." class="w-full bg-gray-100 dark:bg-dark border-none rounded-full py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary outline-none transition-shadow interactive">
+                    </div>
+                    <button class="bg-gray-100 dark:bg-dark w-14 h-14 rounded-full flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors interactive">
+                        <i class="fa-solid fa-sliders"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Categories Slider -->
+            <div class="flex gap-4 overflow-x-auto pb-6 hide-scroll mb-10" id="category-container">
+                <!-- Injected via JS -->
+            </div>
+
+            <!-- Product Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8" id="product-grid">
+                <!-- Injected via JS -->
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Special Offers / Banner -->
+    <section id="special" class="py-20">
+        <div class="container mx-auto px-4 md:px-8">
+            <div class="bg-dark rounded-[3rem] overflow-hidden relative flex flex-col md:flex-row items-center p-8 md:p-16 shadow-2xl text-white">
+                <div class="w-full md:w-1/2 z-10">
+                    <span class="bg-danger text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4 inline-block">Flash Deal</span>
+                    <h2 class="text-4xl md:text-6xl font-extrabold mb-4">Combo <span class="text-primary">Madness</span></h2>
+                    <p class="text-gray-300 text-lg mb-8">Get 2 Double Smash Burgers, Large Fries, and 2 Drinks for only $24.99! Limited time offer.</p>
+                    <div class="flex items-center gap-6">
+                        <div class="text-3xl font-black text-secondary">$24.99 <span class="text-lg text-gray-500 line-through block">$35.00</span></div>
+                        <button onclick="addToCart(999)" class="bg-primary hover:bg-orange-600 px-8 py-3 rounded-full font-bold transition-colors interactive">Claim Offer</button>
+                    </div>
+                </div>
+                <div class="w-full md:w-1/2 mt-10 md:mt-0 relative flex justify-center z-10">
+                    <img src="https://images.unsplash.com/photo-1610440042657-612c34d95e9f?auto=format&fit=crop&w=800&q=80" alt="Combo Meal" class="rounded-3xl shadow-glow hover-scale object-cover aspect-video">
+                </div>
+                <!-- Background Decoration -->
+                <div class="absolute -right-20 -bottom-20 opacity-10 text-[300px] leading-none pointer-events-none">🔥</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-[#151515] pt-20 pb-10 border-t border-gray-100 dark:border-gray-900">
+        <div class="container mx-auto px-4 md:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+                <div>
+                    <a href="#" class="text-3xl font-extrabold text-primary tracking-tighter flex items-center gap-2 mb-6">
+                        <i class="fa-solid fa-burger"></i> Crave.
+                    </a>
+                    <p class="text-gray-500 dark:text-gray-400 mb-6">The best food delivery service in town. Fresh ingredients, cooked to perfection, delivered fast.</p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-100 dark:bg-dark flex items-center justify-center hover:bg-primary hover:text-white transition-colors interactive"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-100 dark:bg-dark flex items-center justify-center hover:bg-primary hover:text-white transition-colors interactive"><i class="fa-brands fa-twitter"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-gray-100 dark:bg-dark flex items-center justify-center hover:bg-primary hover:text-white transition-colors interactive"><i class="fa-brands fa-instagram"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-xl font-bold mb-6">Quick Links</h4>
+                    <ul class="space-y-4 text-gray-500 dark:text-gray-400">
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">About Us</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">Our Menu</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">Track Order</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xl font-bold mb-6">Legal</h4>
+                    <ul class="space-y-4 text-gray-500 dark:text-gray-400">
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">Terms & Conditions</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors interactive">Cookie Policy</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xl font-bold mb-6">Newsletter</h4>
+                    <p class="text-gray-500 dark:text-gray-400 mb-4">Subscribe to get special offers and updates.</p>
+                    <form onsubmit="event.preventDefault(); showToast('Subscribed Successfully!', 'success');" class="flex">
+                        <input type="email" placeholder="Enter your email" required class="w-full bg-gray-100 dark:bg-dark border-none rounded-l-full py-3 px-4 focus:outline-none interactive">
+                        <button type="submit" class="bg-primary text-white px-6 rounded-r-full font-bold hover:bg-orange-600 transition-colors interactive"><i class="fa-solid fa-paper-plane"></i></button>
+                    </form>
+                </div>
+            </div>
+            <div class="text-center text-gray-500 dark:text-gray-500 pt-8 border-t border-gray-100 dark:border-gray-900">
+                <p>&copy; 2026 Crave Restaurant. All rights reserved. Designed for excellence.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Slide-over Cart Panel -->
+    <div id="cart-panel" class="fixed inset-y-0 right-0 w-full md:w-[450px] bg-white dark:bg-dark shadow-2xl z-[60] transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-6 flex justify-between items-center border-b border-gray-100 dark:border-gray-800">
+            <h3 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-bag-shopping text-primary"></i> Your Cart</h3>
+            <button onclick="toggleCart()" class="text-2xl text-gray-400 hover:text-danger transition-colors interactive"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Cart Items Injected by JS -->
+            <div class="text-center text-gray-500 mt-10 hidden" id="empty-cart-msg">Your cart is empty.</div>
+        </div>
+        
+        <div class="p-6 bg-gray-50 dark:bg-[#1a1a1a] border-t border-gray-100 dark:border-gray-800">
+            <div class="flex justify-between mb-2 text-sm text-gray-500"><p>Subtotal</p><p id="cart-subtotal">$0.00</p></div>
+            <div class="flex justify-between mb-4 text-sm text-gray-500"><p>Delivery Fee</p><p>$2.99</p></div>
+            <div class="flex justify-between mb-6 text-xl font-bold"><p>Total</p><p class="text-primary" id="cart-total">$0.00</p></div>
+            
+            <button onclick="openCheckout()" class="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-orange-600 transition-colors shadow-glow interactive flex justify-center items-center gap-2">
+                Proceed to Checkout <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+    <div id="cart-overlay" onclick="toggleCart()" class="modal-overlay fixed inset-0 z-[55]"></div>
+
+    <!-- Multi-Step Checkout Modal -->
+    <div id="checkout-modal" class="modal-overlay fixed inset-0 z-[70] items-center justify-center p-4">
+        <div class="bg-white dark:bg-dark w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-[#151515]">
+                <h3 class="text-2xl font-bold">Secure Checkout</h3>
+                <button onclick="closeCheckout()" class="text-gray-400 hover:text-danger interactive"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto" id="checkout-steps-container">
+                <!-- Step 1: Info -->
+                <div id="step-1" class="checkout-step">
+                    <h4 class="text-lg font-bold mb-4 flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs">1</div> Delivery Details</h4>
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <input type="text" placeholder="First Name" class="col-span-1 bg-gray-100 dark:bg-[#1a1a1a] p-3 rounded-lg w-full outline-none focus:ring-2 focus:ring-primary">
+                        <input type="text" placeholder="Last Name" class="col-span-1 bg-gray-100 dark:bg-[#1a1a1a] p-3 rounded-lg w-full outline-none focus:ring-2 focus:ring-primary">
+                        <input type="text" placeholder="Address" class="col-span-2 bg-gray-100 dark:bg-[#1a1a1a] p-3 rounded-lg w-full outline-none focus:ring-2 focus:ring-primary">
+                        <input type="text" placeholder="Phone Number" class="col-span-2 bg-gray-100 dark:bg-[#1a1a1a] p-3 rounded-lg w-full outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <button onclick="nextStep(2)" class="w-full bg-primary text-white py-3 rounded-xl font-bold interactive">Continue to Payment</button>
+                </div>
+
+                <!-- Step 2: Payment -->
+                <div id="step-2" class="checkout-step hidden">
+                    <h4 class="text-lg font-bold mb-4 flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs">2</div> Payment Method</h4>
+                    <div class="space-y-3 mb-6">
+                        <label class="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-700 rounded-xl cursor-pointer hover:border-primary transition-colors">
+                            <input type="radio" name="payment" checked class="accent-primary">
+                            <i class="fa-regular fa-credit-card text-xl"></i> Credit / Debit Card
+                        </label>
+                        <label class="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-700 rounded-xl cursor-pointer hover:border-primary transition-colors">
+                            <input type="radio" name="payment" class="accent-primary">
+                            <i class="fa-brands fa-paypal text-xl text-blue-500"></i> PayPal
+                        </label>
+                        <label class="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-700 rounded-xl cursor-pointer hover:border-primary transition-colors">
+                            <input type="radio" name="payment" class="accent-primary">
+                            <i class="fa-solid fa-money-bill-wave text-xl text-success"></i> Cash on Delivery
+                        </label>
+                    </div>
+                    <div class="flex gap-4">
+                        <button onclick="nextStep(1)" class="w-1/3 bg-gray-200 dark:bg-gray-800 py-3 rounded-xl font-bold interactive">Back</button>
+                        <button onclick="processOrder()" class="w-2/3 bg-primary text-white py-3 rounded-xl font-bold interactive flex justify-center items-center gap-2">
+                            <span id="place-order-text">Place Order</span>
+                            <div id="order-loader" class="loader hidden"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Success & Tracking -->
+                <div id="step-3" class="checkout-step hidden text-center py-8">
+                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-success text-4xl mx-auto mb-6 shadow-glow">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <h2 class="text-3xl font-extrabold mb-2">Order Confirmed!</h2>
+                    <p class="text-gray-500 mb-6">Order ID: <span id="dynamic-order-id" class="font-bold text-dark dark:text-white"></span></p>
+                    
+                    <!-- Tracking Bar -->
+                    <div class="max-w-md mx-auto mb-8 relative">
+                        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full absolute top-4 left-0 w-full -z-10"></div>
+                        <div class="h-2 bg-primary rounded-full absolute top-4 left-0 w-1/3 -z-10 transition-all duration-1000" id="tracking-progress"></div>
+                        
+                        <div class="flex justify-between relative">
+                            <div class="flex flex-col items-center gap-2">
+                                <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-receipt"></i></div>
+                                <span class="text-xs font-bold">Received</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2">
+                                <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-fire-burner"></i></div>
+                                <span class="text-xs font-bold">Cooking</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2">
+                                <div class="w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 text-gray-500 flex items-center justify-center"><i class="fa-solid fa-motorcycle"></i></div>
+                                <span class="text-xs font-bold text-gray-400">Delivery</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="closeCheckout();" class="bg-gray-100 dark:bg-[#1a1a1a] text-dark dark:text-white px-8 py-3 rounded-full font-bold interactive">Continue Shopping</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // === DATA STORE ===
+        const categories = ["All", "Burgers", "Pizza", "Fried Chicken", "Fries", "Drinks", "Desserts"];
+        
+        const database = [
+            { id: 1, name: "Double Smash Burger", category: "Burgers", price: 14.99, rating: 4.9, rev: 412, time: "15m", cal: "850 kcal", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80", tags: ["Bestseller", "Beef"] },
+            { id: 2, name: "Spicy Chicken Sandwich", category: "Burgers", price: 11.99, rating: 4.7, rev: 289, time: "12m", cal: "620 kcal", img: "https://images.unsplash.com/photo-1626082896492-766af4eb65ed?auto=format&fit=crop&w=600&q=80", tags: ["Spicy", "Chicken"] },
+            { id: 3, name: "Pepperoni Inferno Pizza", category: "Pizza", price: 18.99, rating: 4.8, rev: 512, time: "25m", cal: "1200 kcal", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80", tags: ["Hot", "Large"] },
+            { id: 4, name: "Crispy Fried Wings (8pcs)", category: "Fried Chicken", price: 10.99, rating: 4.6, rev: 178, time: "20m", cal: "750 kcal", img: "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=600&q=80", tags: ["Popular"] },
+            { id: 5, name: "Loaded Cheese Fries", category: "Fries", price: 7.99, rating: 4.5, rev: 320, time: "10m", cal: "540 kcal", img: "https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=600&q=80", tags: ["Veg"] },
+            { id: 6, name: "Iced Cola Blast", category: "Drinks", price: 3.99, rating: 4.3, rev: 150, time: "2m", cal: "150 kcal", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=600&q=80", tags: ["Cold"] },
+            { id: 7, name: "Vegan Beyond Burger", category: "Burgers", price: 15.99, rating: 4.8, rev: 210, time: "15m", cal: "550 kcal", img: "https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=600&q=80", tags: ["Vegan", "Healthy"] },
+            { id: 8, name: "Glazed Donut Stack", category: "Desserts", price: 6.99, rating: 4.9, rev: 405, time: "5m", cal: "480 kcal", img: "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=600&q=80", tags: ["Sweet"] }
+        ];
+
+        // Combo item placeholder for special offer logic
+        database.push({ id: 999, name: "Combo Madness", category: "Combo", price: 24.99, rating: 5.0, rev: 1024, time: "20m", cal: "2200 kcal", img: "https://images.unsplash.com/photo-1610440042657-612c34d95e9f?auto=format&fit=crop&w=600&q=80", tags: ["Deal"] });
+
+        // === STATE ===
+        let cart = [];
+        let wishlist = [];
+        let currentFilter = "All";
+        let isDarkMode = false;
+
+        // === INITIALIZATION ===
+        document.addEventListener("DOMContentLoaded", () => {
+            renderCategories();
+            renderMenu();
+            initCustomCursor();
+            
+            // Check System Theme Preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                toggleTheme(); 
+            }
+        });
+
+        // === RENDER FUNCTIONS ===
+        function renderCategories() {
+            const container = document.getElementById("category-container");
+            container.innerHTML = categories.map(cat => `
+                <button onclick="setFilter('${cat}')" class="whitespace-nowrap px-6 py-3 rounded-full font-bold transition-all interactive ${currentFilter === cat ? 'bg-primary text-white shadow-glow' : 'bg-gray-100 dark:bg-[#1a1a1a] hover:bg-gray-200 dark:hover:bg-[#252525]'}">
+                    ${cat}
+                </button>
+            `).join("");
+        }
+
+        function setFilter(cat) {
+            currentFilter = cat;
+            renderCategories();
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const grid = document.getElementById("product-grid");
+            const search = document.getElementById("searchInput")?.value.toLowerCase() || "";
+            
+            const filtered = database.filter(item => {
+                if(item.id === 999) return false; // Hide combo from main grid
+                const matchCat = currentFilter === "All" || item.category === currentFilter;
+                const matchSearch = item.name.toLowerCase().includes(search);
+                return matchCat && matchSearch;
+            });
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="bg-white dark:bg-dark rounded-3xl p-4 shadow-soft hover-scale group relative border border-gray-100 dark:border-gray-800">
+                    <button onclick="toggleWishlist(${item.id})" class="absolute top-6 right-6 z-10 w-10 h-10 rounded-full glass flex items-center justify-center text-xl hover:text-danger transition-colors interactive">
+                        <i class="${wishlist.includes(item.id) ? 'fa-solid text-danger' : 'fa-regular'} fa-heart"></i>
+                    </button>
+                    <div class="relative overflow-hidden rounded-2xl mb-4 aspect-square">
+                        <img src="${item.img}" alt="${item.name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <div class="absolute bottom-2 left-2 flex gap-2">
+                            ${item.tags.map(tag => `<span class="bg-white/90 dark:bg-dark/90 backdrop-blur text-xs font-bold px-2 py-1 rounded-md shadow">${tag}</span>`).join("")}
+                        </div>
+                    </div>
+                    <h3 class="font-bold text-xl mb-1 truncate">${item.name}</h3>
+                    <div class="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400 mb-4">
+                        <span><i class="fa-solid fa-star text-secondary"></i> ${item.rating} (${item.rev})</span>
+                        <span><i class="fa-regular fa-clock"></i> ${item.time}</span>
+                    </div>
+                    <div class="flex justify-between items-end mt-auto">
+                        <div class="text-2xl font-black text-primary">$${item.price.toFixed(2)}</div>
+                        <button onclick="addToCart(${item.id})" class="w-12 h-12 rounded-full bg-dark dark:bg-white text-white dark:text-dark flex items-center justify-center hover:-translate-y-1 hover:shadow-lg transition-all interactive group-hover:bg-primary group-hover:text-white">
+                            <i class="fa-solid fa-plus text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // Search Listener
+        document.getElementById("searchInput")?.addEventListener("input", renderMenu);
+
+        // === CART & WISHLIST LOGIC ===
+        function addToCart(id) {
+            const item = database.find(i => i.id === id);
+            const existing = cart.find(i => i.id === id);
+            
+            if(existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ ...item, qty: 1 });
+            }
+            
+            updateBadges();
+            renderCartItems();
+            showToast(`Added ${item.name} to cart!`, 'success');
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(i => i.id !== id);
+            updateBadges();
+            renderCartItems();
+        }
+
+        function updateQty(id, delta) {
+            const item = cart.find(i => i.id === id);
+            if(item) {
+                item.qty += delta;
+                if(item.qty <= 0) removeFromCart(id);
+                else renderCartItems();
+            }
+            updateBadges();
+        }
+
+        function toggleWishlist(id) {
+            if(wishlist.includes(id)) {
+                wishlist = wishlist.filter(i => i !== id);
+                showToast("Removed from wishlist");
+            } else {
+                wishlist.push(id);
+                showToast("Added to wishlist", 'success');
+            }
+            updateBadges();
+            renderMenu(); // Re-render to update heart icons
+        }
+
+        function updateBadges() {
+            const cBadge = document.getElementById("cart-badge");
+            const wBadge = document.getElementById("wishlist-badge");
+            
+            const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+            
+            if(cartCount > 0) {
+                cBadge.textContent = cartCount;
+                cBadge.classList.remove("opacity-0");
+            } else {
+                cBadge.classList.add("opacity-0");
+            }
+
+            if(wishlist.length > 0) {
+                wBadge.textContent = wishlist.length;
+                wBadge.classList.remove("opacity-0");
+            } else {
+                wBadge.classList.add("opacity-0");
+            }
+        }
+
+        // === UI INTERACTION ===
+        function toggleCart() {
+            const panel = document.getElementById("cart-panel");
+            const overlay = document.getElementById("cart-overlay");
+            
+            if(panel.classList.contains("translate-x-full")) {
+                renderCartItems();
+                panel.classList.remove("translate-x-full");
+                overlay.classList.add("active");
+                document.body.style.overflow = "hidden";
+            } else {
+                panel.classList.add("translate-x-full");
+                overlay.classList.remove("active");
+                document.body.style.overflow = "auto";
+            }
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById("cart-items");
+            const emptyMsg = document.getElementById("empty-cart-msg");
+            
+            if(cart.length === 0) {
+                container.innerHTML = "";
+                emptyMsg.classList.remove("hidden");
+                document.getElementById("cart-subtotal").textContent = "$0.00";
+                document.getElementById("cart-total").textContent = "$0.00";
+                return;
+            }
+            
+            emptyMsg.classList.add("hidden");
+            
+            let subtotal = 0;
+            container.innerHTML = cart.map(item => {
+                subtotal += item.price * item.qty;
+                return `
+                <div class="flex gap-4 items-center bg-gray-50 dark:bg-[#1a1a1a] p-3 rounded-2xl">
+                    <img src="${item.img}" alt="${item.name}" class="w-20 h-20 rounded-xl object-cover">
+                    <div class="flex-1">
+                        <h4 class="font-bold text-sm line-clamp-1">${item.name}</h4>
+                        <div class="text-primary font-bold mt-1">$${(item.price * item.qty).toFixed(2)}</div>
+                        <div class="flex items-center gap-3 mt-2">
+                            <button onclick="updateQty(${item.id}, -1)" class="w-6 h-6 rounded-full bg-white dark:bg-dark border border-gray-200 dark:border-gray-700 flex items-center justify-center interactive"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span class="font-bold text-sm">${item.qty}</span>
+                            <button onclick="updateQty(${item.id}, 1)" class="w-6 h-6 rounded-full bg-white dark:bg-dark border border-gray-200 dark:border-gray-700 flex items-center justify-center interactive"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                    </div>
+                    <button onclick="removeFromCart(${item.id})" class="text-gray-400 hover:text-danger p-2 interactive"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `}).join("");
+            
+            document.getElementById("cart-subtotal").textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById("cart-total").textContent = `$${(subtotal + 2.99).toFixed(2)}`;
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.documentElement.classList.toggle("dark");
+            const icon = document.getElementById("theme-icon");
+            if(isDarkMode) {
+                icon.classList.remove("fa-moon");
+                icon.classList.add("fa-sun");
+            } else {
+                icon.classList.remove("fa-sun");
+                icon.classList.add("fa-moon");
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'} mr-2"></i> ${message}`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = "slideIn 0.3s ease reverse forwards";
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // === CHECKOUT SIMULATION ===
+        function openCheckout() {
+            if(cart.length === 0) {
+                showToast("Cart is empty!", "error");
+                return;
+            }
+            toggleCart(); // close cart
+            document.getElementById("checkout-modal").classList.add("active");
+            nextStep(1); // reset to step 1
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeCheckout() {
+            document.getElementById("checkout-modal").classList.remove("active");
+            document.body.style.overflow = "auto";
+        }
+
+        function nextStep(step) {
+            document.querySelectorAll(".checkout-step").forEach(el => el.classList.add("hidden"));
+            document.getElementById(`step-${step}`).classList.remove("hidden");
+        }
+
+        function processOrder() {
+            const btnText = document.getElementById("place-order-text");
+            const loader = document.getElementById("order-loader");
+            
+            btnText.classList.add("hidden");
+            loader.classList.remove("hidden");
+            
+            // Simulate API Call
+            setTimeout(() => {
+                // Generate Fake Order ID based on prompt req
+                const orderId = `#ORD-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+                document.getElementById("dynamic-order-id").textContent = orderId;
+                
+                // Clear Cart
+                cart = [];
+                updateBadges();
+                
+                // Show Success Step
+                btnText.classList.remove("hidden");
+                loader.classList.add("hidden");
+                nextStep(3);
+                
+                // Trigger Tracking Animation
+                setTimeout(() => {
+                    document.getElementById("tracking-progress").style.width = "50%";
+                }, 1000);
+            }, 1500);
+        }
+
+        // === CUSTOM CURSOR LOGIC ===
+        function initCustomCursor() {
+            const cursorDot = document.querySelector('.cursor-dot');
+            const cursorOutline = document.querySelector('.cursor-outline');
+            
+            if(!cursorDot || !cursorOutline) return;
+
+            window.addEventListener('mousemove', function (e) {
+                const posX = e.clientX;
+                const posY = e.clientY;
+                
+                // Dot follows exactly
+                cursorDot.style.left = `${posX}px`;
+                cursorDot.style.top = `${posY}px`;
+                
+                // Outline follows with slight delay
+                cursorOutline.animate({
+                    left: `${posX}px`,
+                    top: `${posY}px`
+                }, { duration: 500, fill: "forwards" });
+            });
+        }
+    </script>
+</body>
+      </html>
